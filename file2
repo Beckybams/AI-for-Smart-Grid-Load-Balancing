@@ -1,0 +1,78 @@
+# AI-for-Smart-Grid-Load-Balancing (Synthetic Data Example)
+
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error
+import matplotlib.pyplot as plt
+
+# -----------------------------
+# 1. Generate Synthetic Data
+# -----------------------------
+np.random.seed(42)
+
+samples = 1000
+
+data = pd.DataFrame({
+    "hour": np.random.randint(0, 24, samples),
+    "day_of_week": np.random.randint(0, 7, samples),
+    "temperature": np.random.uniform(15, 40, samples),  # °C
+    "renewable_generation": np.random.uniform(0, 500, samples),  # kW
+    "historical_load": np.random.uniform(200, 1000, samples)  # kW
+})
+
+# Target: optimal load distribution (kW)
+data["optimal_load"] = (
+    0.6 * data["historical_load"]
+    - 0.3 * data["renewable_generation"]
+    + 2 * data["temperature"]
+    + np.random.normal(0, 30, samples)
+)
+
+# -----------------------------
+# 2. Train-Test Split
+# -----------------------------
+X = data.drop("optimal_load", axis=1)
+y = data["optimal_load"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# -----------------------------
+# 3. Train AI Model
+# -----------------------------
+model = RandomForestRegressor(
+    n_estimators=200,
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+
+# -----------------------------
+# 4. Evaluate Model
+# -----------------------------
+y_pred = model.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+
+print(f"Mean Absolute Error (kW): {mae:.2f}")
+
+# -----------------------------
+# 5. Load Balancing Simulation
+# -----------------------------
+results = X_test.copy()
+results["actual_load"] = y_test.values
+results["predicted_optimal_load"] = y_pred
+
+# -----------------------------
+# 6. Visualization
+# -----------------------------
+plt.figure()
+plt.plot(results["actual_load"].values[:50], label="Actual Load")
+plt.plot(results["predicted_optimal_load"].values[:50], label="Predicted Optimal Load")
+plt.xlabel("Sample Index")
+plt.ylabel("Load (kW)")
+plt.legend()
+plt.title("Smart Grid Load Balancing Prediction")
+plt.show()
